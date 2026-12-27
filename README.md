@@ -1,6 +1,6 @@
 # WDLab04 — JavaScript, DOM, Events & API
 
-Bài thực hành môn Thiết kế Web của **Đoàn Nguyễn Minh Huy (22110073)**. Repository gồm hai ứng dụng dùng HTML, CSS và JavaScript thuần. Mỗi ứng dụng tải dữ liệu mẫu từ JSON, dựng giao diện từ dữ liệu và lưu thay đổi bằng `localStorage`.
+Bài thực hành môn Thiết kế Web. Repository gồm hai ứng dụng dùng HTML, CSS và JavaScript thuần. Mỗi ứng dụng tải dữ liệu mẫu từ JSON, dựng giao diện từ dữ liệu và lưu thay đổi bằng `localStorage`.
 
 ## Chạy trên máy
 
