@@ -62,7 +62,22 @@
             <span class="overline">TỦ SÁCH</span>
             <h2>Sách của tôi <span class="count-badge" id="result-count">0 cuốn</span></h2>
           </div>
-          <a class="btn btn-primary" href="#book-form-section">＋ Thêm sách</a>
+          <div class="shelf-actions">
+            <button class="btn btn-ghost" id="export-books" type="button" disabled>Xuất JSON</button>
+            <button class="btn btn-ghost" id="choose-books-file" type="button" disabled>Nhập JSON</button>
+            <input id="books-file" type="file" accept=".json,application/json" hidden>
+            <a class="btn btn-primary" href="#book-form-section">＋ Thêm sách</a>
+          </div>
+        </div>
+
+        <!-- F8 · Xem kết quả kiểm tra file trước khi nhập -->
+        <div class="import-preview" id="import-preview" hidden>
+          <p id="import-message" role="status"></p>
+          <div class="import-actions" id="import-actions" hidden>
+            <button class="btn btn-primary btn-small" id="confirm-import" type="button">Nhập thêm sách</button>
+            <button class="btn btn-ghost btn-small" id="restore-books-file" type="button">Thay tủ sách bằng file</button>
+            <button class="btn btn-ghost btn-small" id="cancel-import" type="button">Hủy</button>
+          </div>
         </div>
 
         <div class="toolbar">

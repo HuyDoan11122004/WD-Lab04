@@ -231,7 +231,28 @@ button:disabled, fieldset:disabled button { cursor: default; opacity: .6; }
 .book-body h3, .author, .modal-content, .explore-list .info { overflow-wrap: anywhere; }
 .explore-form input { min-width: 0; }
 
+/* ----- F8: công cụ sao lưu và bản xem trước file ----- */
+.shelf-actions, .import-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.shelf-actions { flex-shrink: 0; max-width: 100%; }
+.selects, .field { min-width: 0; max-width: 100%; }
+.selects select, .field select { min-width: 0; max-width: 100%; }
+.meta span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.meta .stars { flex-shrink: 0; }
+.import-preview {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card-action);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.import-error { color: var(--danger); }
+
 @media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
   .sidebar-note { display: block; margin: 0; max-width: 100%; }
   .sidebar-note strong, .sidebar-note p { display: none; }
   .explore-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }

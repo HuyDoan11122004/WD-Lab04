@@ -18,6 +18,7 @@ let currentPage = 1;
 let dataReady = false;
 let pendingDelete = null;
 let undoTimer;
+let checkedImport = null;
 const filters = {                                // object gom mọi điều kiện lọc
   keyword: "",
   status: "all",
@@ -51,6 +52,15 @@ const prevPage = document.querySelector("#page-prev");
 const nextPage = document.querySelector("#page-next");
 const formActions = document.querySelector("#book-form-actions");
 const resetDataButton = document.querySelector("#reset-data");
+const exportButton = document.querySelector("#export-books");
+const chooseFileButton = document.querySelector("#choose-books-file");
+const booksFileInput = document.querySelector("#books-file");
+const importPreview = document.querySelector("#import-preview");
+const importMessage = document.querySelector("#import-message");
+const importActions = document.querySelector("#import-actions");
+const confirmImportButton = document.querySelector("#confirm-import");
+const formCategorySelect = form.elements.category;
+const initialCategories = [...formCategorySelect.options].map((option) => option.value).filter(Boolean);
 
 /* F1 · Giao diện tối */
 function applyTheme(isDark) {
@@ -92,6 +102,12 @@ function getProgress(book) {
   if (book.status === "done") return 100;
   if (!book.pages) return 0;
   return Math.min(99, Math.round((book.pagesRead / book.pages) * 100));
+}
+
+function nextBookId() {
+  let id = Date.now();
+  while (books.some((book) => book.id === id) || pendingDelete?.book.id === id) id += 1;
+  return id;
 }
 
 /* ---------- BƯỚC 09 · Tạo HTML cho MỘT cuốn sách (template literal) ---------- */
@@ -227,14 +243,26 @@ function renderCategoryOptions() {
     `<option value="all">Mọi thể loại</option>` +
     [...categories].sort().map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("");
   categoryFilter.value = filters.category;
+
+  // Cho phép sửa và tạo sách thuộc thể loại được nhập từ file.
+  const selected = formCategorySelect.value;
+  const formCategories = new Set([...initialCategories, ...books.map((book) => book.category)]);
+  if (selected) formCategories.add(selected);
+  formCategorySelect.replaceChildren(
+    new Option("-- Chọn thể loại --", ""),
+    ...[...formCategories].map((category) => new Option(category, category)),
+  );
+  formCategorySelect.value = selected;
 }
 
 // Gọi mỗi khi dữ liệu thay đổi: lưu + vẽ lại mọi phần phụ thuộc vào dữ liệu
-function refresh() {
-  saveBooks();
+function refresh(nextBooks = books) {
+  saveBooks(nextBooks);
+  books = nextBooks;
   renderCategoryOptions();
   renderStats();
   renderBooks();
+  if (checkedImport) renderImportPreview();
 }
 
 /* ---------- BƯỚC 12 · Hiển thị trạng thái: đang tải / lỗi / rỗng ---------- */
@@ -259,10 +287,13 @@ function hideState() {
 function setDataReady(ready) {
   dataReady = ready;
   formActions.disabled = !ready;
+  exportButton.disabled = !ready;
+  chooseFileButton.disabled = !ready;
 }
 
 async function loadBooks() {
   setDataReady(false);
+  clearImportPreview();
   resetDataButton.disabled = true;
   showState("loading", "Đang tải tủ sách…");
   grid.innerHTML = "";
@@ -274,10 +305,9 @@ async function loadBooks() {
     }
     const data = await res.json();
     if (!Array.isArray(data)) throw new Error("Dữ liệu phải là một mảng.");
-    books = data;
     currentPage = 1;
     setDataReady(true);
-    refresh();
+    refresh(data);
     toast(`Đã tải ${books.length} cuốn sách từ ${DATA_URL}`);
   } catch (error) {
     setDataReady(false);
@@ -290,9 +320,139 @@ async function loadBooks() {
 }
 
 /* ---------- BƯỚC 14 · localStorage: dữ liệu còn nguyên sau khi tải lại trang ---------- */
-function saveBooks() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(books));
+function saveBooks(list) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
 }
+
+/* F8 · Xuất toàn bộ mảng sách và kiểm tra file trước khi nhập */
+function exportBooks() {
+  const file = new Blob([JSON.stringify(books, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(file);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "books-export.json";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function findInvalidBookField(book) {
+  if (!book || typeof book !== "object" || Array.isArray(book)) return "bản ghi";
+  if (!Number.isSafeInteger(book.id) || book.id <= 0) return "id";
+  for (const field of ["title", "author", "category"]) {
+    if (typeof book[field] !== "string" || !book[field].trim()) return field;
+  }
+  if (book.category === "all") return "category";
+  if (book.year !== null && !Number.isFinite(book.year)) return "year";
+  if (!Number.isInteger(book.pages) || book.pages <= 0) return "pages";
+  if (!Number.isInteger(book.pagesRead) || book.pagesRead < 0 || book.pagesRead > book.pages) return "pagesRead";
+  if (!STATUS_ORDER.includes(book.status)) return "status";
+  if (!Number.isInteger(book.rating) || book.rating < 0 || book.rating > 5) return "rating";
+  if (typeof book.color !== "string" || !/^#[0-9a-f]{6}$/i.test(book.color)) return "color";
+  if (typeof book.description !== "string") return "description";
+  return "";
+}
+
+function parseBooksFile(text) {
+  const parsed = JSON.parse(text);
+  if (!Array.isArray(parsed)) throw new Error("File JSON phải chứa một mảng sách.");
+  return parsed.map((book, index) => {
+    const invalidField = findInvalidBookField(book);
+    if (invalidField) throw new Error(`Bản ghi số ${index + 1} không hợp lệ ở mục “${invalidField}”.`);
+    // Chỉ giữ các trường của ReadNest khi đưa dữ liệu bên ngoài vào tủ.
+    const { id, title, author, category, year, pages, pagesRead, status, rating, color, description } = book;
+    return { id, title, author, category, year, pages, pagesRead, status, rating, color, description };
+  });
+}
+
+function getNewBooks(imported, existing = books) {
+  const usedIds = new Set(existing.map((book) => book.id));
+  return imported.filter((book) => {
+    if (usedIds.has(book.id)) return false;
+    usedIds.add(book.id);
+    return true;
+  });
+}
+
+function showImportMessage(message, isError = false) {
+  importMessage.textContent = message;
+  importMessage.classList.toggle("import-error", isError);
+  importPreview.hidden = false;
+}
+
+function clearImportPreview() {
+  checkedImport = null;
+  importPreview.hidden = true;
+  importActions.hidden = true;
+}
+
+function renderImportPreview() {
+  const count = getNewBooks(checkedImport).length;
+  showImportMessage(`File có ${checkedImport.length} bản ghi hợp lệ. Sẽ thêm ${count} cuốn và bỏ qua ${checkedImport.length - count} bản ghi trùng ID.`);
+  confirmImportButton.disabled = count === 0;
+  importActions.hidden = false;
+}
+
+async function previewBooksFile() {
+  const file = booksFileInput.files[0];
+  if (!file || !dataReady) return;
+  booksFileInput.value = ""; // Có thể chọn lại chính file vừa kiểm tra.
+  clearImportPreview();
+  showImportMessage("Đang kiểm tra file…");
+  chooseFileButton.disabled = true;
+  resetDataButton.disabled = true;
+  try {
+    const text = await file.text();
+    checkedImport = parseBooksFile(text);
+    renderImportPreview();
+  } catch (error) {
+    let message = error.message;
+    if (error instanceof SyntaxError) message = "File không đúng cú pháp JSON.";
+    else if (error instanceof DOMException) message = "Không đọc được file. Hãy chọn lại file.";
+    showImportMessage(`Không nhập được. ${message}`, true);
+  } finally {
+    chooseFileButton.disabled = false;
+    resetDataButton.disabled = false;
+  }
+}
+
+function importBooks(replaceShelf = false) {
+  if (!dataReady || !checkedImport) return;
+  const added = getNewBooks(checkedImport, replaceShelf ? [] : books);
+  if (replaceShelf) {
+    if (!confirm(`Thay toàn bộ ${books.length} cuốn hiện tại bằng ${added.length} cuốn từ file JSON?`)) return;
+  } else if (!added.length) return;
+
+  const skipped = checkedImport.length - added.length;
+  try {
+    refresh(replaceShelf ? added : [...books, ...added]);
+  } catch {
+    showImportMessage("Không lưu được sách vào trình duyệt. Hãy kiểm tra dung lượng lưu trữ rồi thử lại.", true);
+    return;
+  }
+  // Nếu file đã khôi phục đúng cuốn vừa xóa, tránh khôi phục lần thứ hai qua F7.
+  if (replaceShelf) {
+    clearUndo();
+    form.reset();
+  } else if (pendingDelete && added.some((book) => book.id === pendingDelete.book.id)) {
+    clearUndo();
+  }
+  clearImportPreview();
+  chooseFileButton.focus({ preventScroll: true });
+  const result = replaceShelf ? "Đã khôi phục" : "Đã nhập";
+  showImportMessage(`${result} ${added.length} cuốn. Đã bỏ qua ${skipped} bản ghi trùng ID.`);
+}
+
+exportButton.addEventListener("click", exportBooks);
+chooseFileButton.addEventListener("click", () => booksFileInput.click());
+booksFileInput.addEventListener("change", previewBooksFile);
+confirmImportButton.addEventListener("click", () => importBooks());
+document.querySelector("#restore-books-file").addEventListener("click", () => importBooks(true));
+document.querySelector("#cancel-import").addEventListener("click", () => {
+  clearImportPreview();
+  chooseFileButton.focus({ preventScroll: true });
+});
 
 function loadFromStorage() {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -567,7 +727,7 @@ form.addEventListener("submit", (event) => {
     toast(`Đã cập nhật “${book.title}”`);
   } else {
     const newBook = {
-      id: Date.now(),
+      id: nextBookId(),
       ...data,
       pagesRead: data.status === "done" ? data.pages : 0,
       color: COVER_COLORS[books.length % COVER_COLORS.length],
@@ -688,7 +848,7 @@ exploreList.addEventListener("click", (event) => {
   const item = exploreResults[Number(button.dataset.index)];
 
   books.push({
-    id: Date.now(),
+    id: nextBookId(),
     title: item.title,
     author: item.author,
     category: "Công nghệ",
