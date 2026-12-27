@@ -59,6 +59,8 @@ const importPreview = document.querySelector("#import-preview");
 const importMessage = document.querySelector("#import-message");
 const importActions = document.querySelector("#import-actions");
 const confirmImportButton = document.querySelector("#confirm-import");
+const categoryChart = document.querySelector("#category-chart");
+const chartEmpty = document.querySelector("#category-chart-empty");
 const formCategorySelect = form.elements.category;
 const initialCategories = [...formCategorySelect.options].map((option) => option.value).filter(Boolean);
 
@@ -255,12 +257,34 @@ function renderCategoryOptions() {
   formCategorySelect.value = selected;
 }
 
+/* F9 · Đếm theo thể loại, thanh dài nhất ứng với thể loại có nhiều sách nhất */
+function renderCategoryChart() {
+  const totals = books.reduce((counts, book) => {
+    counts[book.category] = (counts[book.category] ?? 0) + 1;
+    return counts;
+  }, Object.create(null));
+  const entries = Object.entries(totals)
+    .sort(([a, countA], [b, countB]) => countB - countA || a.localeCompare(b, "vi"));
+  categoryChart.hidden = entries.length === 0;
+  chartEmpty.hidden = !categoryChart.hidden;
+  chartEmpty.textContent = "Tủ sách đang trống.";
+  const maxCount = entries[0]?.[1] ?? 1;
+
+  categoryChart.innerHTML = entries.map(([category, count]) => `
+    <li class="chart-row">
+      <span class="chart-label">${escapeHTML(category)}</span>
+      <span class="chart-track" aria-hidden="true"><span style="width:${count / maxCount * 100}%"></span></span>
+      <strong class="chart-count">${count} cuốn</strong>
+    </li>`).join("");
+}
+
 // Gọi mỗi khi dữ liệu thay đổi: lưu + vẽ lại mọi phần phụ thuộc vào dữ liệu
 function refresh(nextBooks = books) {
   saveBooks(nextBooks);
   books = nextBooks;
   renderCategoryOptions();
   renderStats();
+  renderCategoryChart();
   renderBooks();
   if (checkedImport) renderImportPreview();
 }
@@ -298,6 +322,9 @@ async function loadBooks() {
   showState("loading", "Đang tải tủ sách…");
   grid.innerHTML = "";
   pagination.hidden = true;
+  categoryChart.hidden = true;
+  chartEmpty.hidden = false;
+  chartEmpty.textContent = "Đang tải tủ sách…";
   try {
     const res = await fetch(DATA_URL);
     if (!res.ok) {
@@ -311,6 +338,7 @@ async function loadBooks() {
     toast(`Đã tải ${books.length} cuốn sách từ ${DATA_URL}`);
   } catch (error) {
     setDataReady(false);
+    chartEmpty.textContent = "Chưa thể thống kê vì tủ sách chưa tải được.";
     console.error("Lỗi tải dữ liệu:", error);
     resultCount.textContent = "0 cuốn";
     showState("error", `Không tải được dữ liệu (${escapeHTML(error.message)}). Hãy mở trang qua localhost và kiểm tra đường dẫn file JSON.`);

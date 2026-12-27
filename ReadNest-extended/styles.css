@@ -251,9 +251,26 @@ button:disabled, fieldset:disabled button { cursor: default; opacity: .6; }
 }
 .import-error { color: var(--danger); }
 
+/* ----- F9: thanh ngang thể loại và số cuốn ----- */
+.category-chart { list-style: none; display: grid; gap: 12px; }
+.chart-row {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 14px;
+}
+.chart-label { font-weight: 600; overflow-wrap: anywhere; }
+.chart-count { color: var(--muted); font-size: 14px; }
+.chart-track { height: 12px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.chart-track span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.chart-empty { color: var(--muted); font-size: 14px; }
+
 @media (max-width: 760px) {
   .app { grid-template-columns: minmax(0, 1fr); }
   .sidebar-note { display: block; margin: 0; max-width: 100%; }
   .sidebar-note strong, .sidebar-note p { display: none; }
   .explore-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+  .chart-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .chart-track { grid-column: 1 / -1; grid-row: 2; }
+  .chart-count { grid-column: 2; grid-row: 1; }
 }

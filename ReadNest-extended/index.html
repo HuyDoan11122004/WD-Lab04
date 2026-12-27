@@ -21,6 +21,7 @@
       <nav class="nav-links" aria-label="Điều hướng">
         <a href="#overview">▤ Tổng quan</a>
         <a href="#shelf">▦ Tủ sách</a>
+        <a href="#category-chart-section">▥ Theo thể loại</a>
         <a href="#book-form-section">＋ Thêm sách</a>
         <a href="#explore">⌕ Khám phá API</a>
       </nav>
@@ -109,6 +110,18 @@
           <span id="page-info" aria-live="polite"></span>
           <button class="btn btn-ghost btn-small" id="page-next" type="button">Sau ›</button>
         </nav>
+      </section>
+
+      <!-- F9 · Thanh ngang được dựng từ dữ liệu của toàn bộ tủ sách -->
+      <section class="panel" id="category-chart-section" aria-labelledby="category-chart-title">
+        <div class="section-head">
+          <div>
+            <h2 id="category-chart-title">Sách theo thể loại</h2>
+            <p>Thống kê trên toàn bộ tủ sách.</p>
+          </div>
+        </div>
+        <p class="chart-empty" id="category-chart-empty">Đang tải tủ sách…</p>
+        <ul class="category-chart" id="category-chart" hidden></ul>
       </section>
 
       <!-- Form thêm / sửa sách -->
