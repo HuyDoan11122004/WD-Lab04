@@ -193,7 +193,7 @@ button:disabled { opacity: .65; cursor: default; }
 .state .button { margin-top: .65rem; }
 .state.error-state { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
 
-/* Biểu mẫu và hộp thoại */
+/* Biểu mẫu, kết quả API và hộp thoại */
 .panel { border: 1px solid var(--line); background: var(--surface); border-radius: 1rem; padding: clamp(1rem, 3vw, 2rem); }
 .form-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .8rem 1rem; }
 .field { display: grid; align-content: start; gap: .3rem; min-width: 0; }
@@ -207,6 +207,20 @@ button:disabled { opacity: .65; cursor: default; }
 .field .invalid { border-color: var(--danger) !important; background: var(--danger-bg) !important; }
 .form-actions { margin-top: 1rem; }
 
+.api-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .6rem; margin-bottom: .9rem; }
+.api-results { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.api-results li { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: .65rem; padding: .6rem; border: 1px solid var(--line); border-radius: .65rem; }
+.api-results small { color: var(--muted); }
+.api-results img, .meal-placeholder {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: .4rem;
+  background: var(--highlight);
+  object-fit: cover;
+}
+.meal-placeholder { color: var(--green); font-size: 1.25rem; }
 .site-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; border-top: 1px solid var(--line); margin-block: 0 1rem; padding-top: 1rem; color: var(--muted); }
 .site-footer span { font-family: Georgia, serif; font-weight: bold; }
 
@@ -231,6 +245,7 @@ dialog::backdrop { background: #101914b3; }
 /* Bố cục màn hình nhỏ */
 @media (max-width: 880px) {
   .recipe-grid, .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .api-results { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 620px) {
   .container { width: calc(100% - 2rem); }

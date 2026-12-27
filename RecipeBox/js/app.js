@@ -2,11 +2,13 @@
 const DATA_URL = "data/recipes.json";
 const STORAGE_KEY = "recipebox.recipes";
 const THEME_KEY = "recipebox.theme";
+const API_URL = "https://www.themealdb.com/api/json/v1/1/search.php";
 const CATEGORIES = { "Món chính": "main", "Món phụ": "side", "Tráng miệng": "dessert", "Đồ uống": "drink" };
 const CUISINES = ["Việt Nam", "Châu Á", "Châu Âu", "Khác"];
 const DIFFICULTIES = ["Dễ", "Vừa", "Khó"];
 
 let recipes = [];
+let apiMeals = [];
 let listStatus = "loading";
 let noticeTimer;
 const filters = { keyword: "", category: "all", difficulty: "all", favorite: false, sort: "newest" };
@@ -27,6 +29,11 @@ const dialog = document.querySelector("#recipe-dialog");
 const dialogBody = document.querySelector("#dialog-body");
 const notice = document.querySelector("#notice");
 const themeToggle = document.querySelector("#theme-toggle");
+const apiForm = document.querySelector("#api-form");
+const apiInput = document.querySelector("#api-input");
+const apiSubmit = document.querySelector("#api-submit");
+const apiResults = document.querySelector("#api-results");
+const apiState = document.querySelector("#api-state");
 
 /* Tiện ích hiển thị và tìm kiếm */
 function escapeHTML(value) {
@@ -161,6 +168,7 @@ function refresh() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
   renderStats();
   renderList();
+  updateImportButtons();
 }
 
 async function loadRecipes() {
@@ -170,6 +178,7 @@ async function loadRecipes() {
   resultCount.textContent = "";
   saveButton.disabled = true;
   restoreButton.disabled = true;
+  updateImportButtons();
 
   try {
     const response = await fetch(DATA_URL, { cache: "no-cache" });
@@ -406,6 +415,141 @@ form.addEventListener("reset", () => {
   resetButton.textContent = "Làm mới";
   servingsOutput.value = fields.servings.defaultValue;
   showErrors({});
+});
+
+/* TheMealDB: đọc tối đa 8 món và chuyển về dữ liệu RecipeBox */
+const MEAL_CATEGORIES = {
+  dessert: "Tráng miệng",
+  side: "Món phụ",
+  starter: "Món phụ",
+  breakfast: "Món phụ",
+  drink: "Đồ uống",
+};
+const ASIAN_ORIGINS = [
+  "china", "chinese", "india", "indian", "japan", "japanese", "taiwan", "taiwanese",
+  "thailand", "thai", "malaysia", "malaysian", "philippines", "filipino",
+  "indonesia", "indonesian", "south korea", "korea", "korean", "turkey", "turkish",
+  "saudi arabia", "saudi arabian", "syria", "syrian", "lebanon", "lebanese",
+];
+const EUROPEAN_ORIGINS = [
+  "france", "french", "italy", "italian", "spain", "spanish", "greece", "greek",
+  "portugal", "portuguese", "united kingdom", "uk", "england", "british", "irish", "ireland",
+  "germany", "german", "netherlands", "dutch", "poland", "polish", "croatia", "croatian",
+  "russia", "russian", "ukraine", "ukrainian", "norway", "norwegian", "scotland", "scottish",
+];
+const COUNTRY_NAMES = {
+  india: "Ấn Độ", indian: "Ấn Độ", china: "Trung Quốc", chinese: "Trung Quốc",
+  japan: "Nhật Bản", japanese: "Nhật Bản", france: "Pháp", french: "Pháp",
+  spain: "Tây Ban Nha", spanish: "Tây Ban Nha", australia: "Úc", australian: "Úc",
+  vietnam: "Việt Nam", vietnamese: "Việt Nam", "viet nam": "Việt Nam",
+  italy: "Ý", italian: "Ý", thailand: "Thái Lan", thai: "Thái Lan",
+  "united kingdom": "Vương quốc Anh", british: "Vương quốc Anh", unknown: "Chưa rõ quốc gia",
+};
+
+function getCuisine(origin) {
+  if (["vietnam", "vietnamese", "viet nam"].includes(origin)) return "Việt Nam";
+  if (ASIAN_ORIGINS.includes(origin)) return "Châu Á";
+  if (EUROPEAN_ORIGINS.includes(origin)) return "Châu Âu";
+  return "Khác";
+}
+
+function parseMeal(meal) {
+  const ingredients = Array.from({ length: 20 }, (_, index) => meal[`strIngredient${index + 1}`]?.trim()).filter(Boolean);
+  const country = meal.strCountry?.trim() || meal.strArea?.trim() || "";
+  const origin = normalizeText(country);
+  const category = meal.strCategory?.trim().toLowerCase();
+  const thumb = meal.strMealThumb?.trim() || "";
+  const rawName = meal.strMeal?.trim() || "";
+  return {
+    country: COUNTRY_NAMES[origin] || country || "Chưa rõ quốc gia",
+    thumbnail: thumb.startsWith("https://www.themealdb.com/images/") ? `${thumb.replace(/\/$/, "")}/preview` : "",
+    ingredientCount: ingredients.length,
+    recipe: {
+      mealDbId: String(meal.idMeal),
+      name: rawName.length >= 2 ? rawName : "Món chưa đặt tên",
+      category: MEAL_CATEGORIES[category] || "Món chính",
+      cuisine: getCuisine(origin),
+      time: 30,
+      difficulty: "Vừa",
+      servings: 2,
+      favorite: false,
+      ingredients: ingredients.length ? ingredients : ["Chưa có thông tin nguyên liệu"],
+    },
+  };
+}
+
+function createMealResult(meal) {
+  return `
+    <li>
+      ${meal.thumbnail ? `<img src="${escapeHTML(meal.thumbnail)}" width="56" height="56" alt="">` : ""}
+      <span class="meal-placeholder" aria-hidden="true" ${meal.thumbnail ? "hidden" : ""}>♨</span>
+      <div>
+        <strong>${escapeHTML(meal.recipe.name)}</strong><br>
+        <small>${escapeHTML(meal.country)} · ${meal.ingredientCount} nguyên liệu</small>
+      </div>
+      <button class="button secondary" type="button" data-meal-id="${escapeHTML(meal.recipe.mealDbId)}">＋ Thêm</button>
+    </li>`;
+}
+
+function updateImportButtons() {
+  apiResults.querySelectorAll("[data-meal-id]").forEach((button) => {
+    const added = recipes.some((recipe) => recipe.mealDbId === button.dataset.mealId);
+    button.disabled = added || listStatus !== "ready";
+    button.textContent = added ? "Đã thêm" : "＋ Thêm";
+  });
+}
+
+apiForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (apiSubmit.disabled) return;
+  const keyword = apiInput.value.trim();
+  if (!keyword) {
+    showState(apiState, "empty", "Hãy nhập tên món cần tìm.");
+    apiInput.focus();
+    return;
+  }
+
+  apiSubmit.disabled = true;
+  apiMeals = [];
+  apiResults.replaceChildren();
+  showState(apiState, "loading", "Đang tìm món trên TheMealDB…");
+
+  try {
+    const response = await fetch(`${API_URL}?s=${encodeURIComponent(keyword)}`, { signal: AbortSignal.timeout(12000) });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await response.json();
+    apiMeals = (data.meals ?? []).slice(0, 8).map(parseMeal);
+    if (!apiMeals.length) {
+      showState(apiState, "empty", `Không tìm thấy món nào cho “${keyword}”.`);
+      return;
+    }
+
+    apiState.hidden = true;
+    apiResults.innerHTML = apiMeals.map(createMealResult).join("");
+    updateImportButtons();
+  } catch {
+    showState(apiState, "error", "Không gọi được TheMealDB. Hãy kiểm tra kết nối rồi thử lại.");
+  } finally {
+    apiSubmit.disabled = false;
+  }
+});
+
+apiResults.addEventListener("error", (event) => {
+  if (event.target.tagName !== "IMG") return;
+  event.target.hidden = true;
+  event.target.nextElementSibling.hidden = false;
+}, true);
+
+apiResults.addEventListener("click", (event) => {
+  const button = event.target.closest("button[data-meal-id]");
+  if (!button || button.disabled) return;
+  const meal = apiMeals.find((item) => item.recipe.mealDbId === button.dataset.mealId);
+  if (!meal) return;
+
+  const recipe = { id: nextRecipeId(), ...meal.recipe };
+  recipes.push(recipe);
+  refresh();
+  announce(`Đã thêm “${recipe.name}”. Bạn có thể sửa trong sổ công thức.`);
 });
 
 /* Khởi động: ưu tiên dữ liệu của người dùng */

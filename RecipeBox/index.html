@@ -17,6 +17,7 @@
       <nav aria-label="Điều hướng chính">
         <a href="#cong-thuc">Công thức</a>
         <a href="#nhap-cong-thuc">Thêm món</a>
+        <a href="#kham-pha">Khám phá</a>
       </nav>
       <button class="button secondary theme-button" id="theme-toggle" type="button" aria-pressed="false">☾ Chế độ tối</button>
     </div>
@@ -145,6 +146,22 @@
           <button class="button secondary" id="reset-form" type="reset">Làm mới</button>
         </div>
       </form>
+    </section>
+
+    <!-- Tìm và nhập món từ TheMealDB -->
+    <section class="section panel" id="kham-pha" aria-labelledby="explore-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="explore-title">Khám phá món ăn</h2>
+          <p class="hint">Tìm theo tên món trên <a href="https://www.themealdb.com/">TheMealDB</a>. Bạn có thể sửa thông tin sau khi thêm.</p>
+        </div>
+      </div>
+      <form class="api-form" id="api-form">
+        <input id="api-input" type="search" aria-label="Tên món trên TheMealDB" placeholder="Nhập tên món, VD: chicken" autocomplete="off" required>
+        <button class="button primary" id="api-submit" type="submit">Tìm món</button>
+      </form>
+      <div class="state" id="api-state" role="status" hidden></div>
+      <ul id="api-results" class="api-results" aria-label="Kết quả từ TheMealDB"></ul>
     </section>
 
     <footer class="site-footer">
