@@ -5,10 +5,13 @@ const CATEGORIES = { "Món chính": "main", "Món phụ": "side", "Tráng miện
 
 let recipes = [];
 let listStatus = "loading";
+const filters = { keyword: "", category: "all", difficulty: "all", favorite: false, sort: "newest" };
 
 const grid = document.querySelector("#recipe-grid");
 const listState = document.querySelector("#list-state");
 const resultCount = document.querySelector("#result-count");
+const searchInput = document.querySelector("#search-input");
+const categoryFilter = document.querySelector("#category-filter");
 const dialog = document.querySelector("#recipe-dialog");
 const dialogBody = document.querySelector("#dialog-body");
 const themeToggle = document.querySelector("#theme-toggle");
@@ -29,6 +32,10 @@ function formatTime(minutes) {
   return rest ? `${hours} giờ ${rest} phút` : `${hours} giờ`;
 }
 
+function normalizeText(value) {
+  return value.toLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "").replaceAll("đ", "d").trim();
+}
+
 function showState(box, state, message) {
   box.hidden = false;
   box.classList.toggle("error-state", state === "error");
@@ -46,6 +53,27 @@ themeToggle.addEventListener("click", () => {
   applyTheme(isDark);
   localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
 });
+
+/* Lọc và sắp xếp trên mảng mới, giữ nguyên thứ tự mảng dữ liệu */
+function getVisibleRecipes() {
+  const keyword = normalizeText(filters.keyword);
+  const matches = recipes.filter((recipe) => {
+    const matchText = normalizeText(recipe.name).includes(keyword)
+      || normalizeText(recipe.ingredients.join(" ")).includes(keyword);
+    const matchCategory = filters.category === "all" || recipe.category === filters.category;
+    const matchDifficulty = filters.difficulty === "all" || recipe.difficulty === filters.difficulty;
+    return matchText && matchCategory && matchDifficulty && (!filters.favorite || recipe.favorite);
+  });
+
+  switch (filters.sort) {
+    case "name":
+      return matches.sort((a, b) => a.name.localeCompare(b.name, "vi"));
+    case "quickest":
+      return matches.sort((a, b) => a.time - b.time);
+    default:
+      return matches.sort((a, b) => b.id - a.id);
+  }
+}
 
 function createCard(recipe) {
   return `
@@ -70,13 +98,16 @@ function createCard(recipe) {
 
 function renderList() {
   if (listStatus !== "ready") return;
-  const visible = [...recipes].sort((a, b) => b.id - a.id);
+  const visible = getVisibleRecipes();
   resultCount.textContent = `${visible.length}/${recipes.length} món`;
   grid.innerHTML = visible.map(createCard).join("");
   if (visible.length) {
     listState.hidden = true;
   } else {
-    showState(listState, "empty", "Sổ công thức đang trống.");
+    const message = recipes.length
+      ? "Không có công thức nào khớp. Hãy đổi từ khóa hoặc bộ lọc."
+      : "Sổ công thức đang trống. Hãy thêm một món bạn thích.";
+    showState(listState, "empty", message);
   }
 }
 
@@ -119,6 +150,50 @@ async function loadRecipes() {
     listState.append(document.createElement("br"), retry);
   }
 }
+
+/* Tìm kiếm, lọc và phím tắt */
+searchInput.addEventListener("input", () => {
+  filters.keyword = searchInput.value;
+  renderList();
+});
+
+categoryFilter.addEventListener("click", (event) => {
+  const chip = event.target.closest("button[data-category]");
+  if (!chip) return;
+  filters.category = chip.dataset.category;
+  categoryFilter.querySelectorAll("button").forEach((button) => {
+    const selected = button === chip;
+    button.classList.toggle("active", selected);
+    button.setAttribute("aria-pressed", String(selected));
+  });
+  renderList();
+});
+
+document.querySelector("#difficulty-filter").addEventListener("change", (event) => {
+  filters.difficulty = event.target.value;
+  renderList();
+});
+document.querySelector("#favorite-filter").addEventListener("change", (event) => {
+  filters.favorite = event.target.checked;
+  renderList();
+});
+document.querySelector("#sort-select").addEventListener("change", (event) => {
+  filters.sort = event.target.value;
+  renderList();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || dialog.open) return;
+  if (event.key === "/" && !event.target.closest("input, textarea, select") && !event.target.isContentEditable) {
+    event.preventDefault();
+    searchInput.focus();
+  } else if (event.key === "Escape" && event.target === searchInput && searchInput.value) {
+    event.preventDefault();
+    searchInput.value = "";
+    filters.keyword = "";
+    renderList();
+  }
+});
 
 /* Thao tác card qua một listener và hộp thoại chi tiết */
 grid.addEventListener("click", (event) => {

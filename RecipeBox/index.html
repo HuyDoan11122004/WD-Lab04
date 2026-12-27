@@ -35,12 +35,40 @@
       </dl>
     </section>
 
-    <!-- Danh sách công thức -->
+    <!-- Danh sách và các bộ lọc kết hợp -->
     <section class="section" id="cong-thuc" aria-labelledby="shelf-title">
       <div class="section-heading">
         <div>
           <h2 id="shelf-title">Công thức của tôi</h2>
           <p class="count" id="result-count" aria-live="polite"></p>
+        </div>
+        <label class="search-field">
+          <span aria-hidden="true">⌕</span>
+          <input id="search-input" type="search" aria-label="Tìm theo tên món hoặc nguyên liệu" aria-keyshortcuts="/" placeholder="Tìm món hoặc nguyên liệu…" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="toolbar">
+        <div class="chips" id="category-filter" role="group" aria-label="Loại món">
+          <button class="chip active" type="button" data-category="all" aria-pressed="true">Tất cả</button>
+          <button class="chip" type="button" data-category="Món chính" aria-pressed="false">Món chính</button>
+          <button class="chip" type="button" data-category="Món phụ" aria-pressed="false">Món phụ</button>
+          <button class="chip" type="button" data-category="Tráng miệng" aria-pressed="false">Tráng miệng</button>
+          <button class="chip" type="button" data-category="Đồ uống" aria-pressed="false">Đồ uống</button>
+        </div>
+        <div class="filter-options">
+          <label class="checkbox"><input id="favorite-filter" type="checkbox"> Chỉ món yêu thích</label>
+          <select id="difficulty-filter" aria-label="Lọc theo độ khó">
+            <option value="all">Mọi độ khó</option>
+            <option>Dễ</option>
+            <option>Vừa</option>
+            <option>Khó</option>
+          </select>
+          <select id="sort-select" aria-label="Sắp xếp công thức">
+            <option value="newest">Mới thêm</option>
+            <option value="name">Tên A → Z</option>
+            <option value="quickest">Nấu nhanh nhất</option>
+          </select>
         </div>
       </div>
 

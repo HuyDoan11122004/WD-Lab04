@@ -114,10 +114,36 @@ button:disabled { opacity: .65; cursor: default; }
 .stats dt { color: var(--hero-muted); font-size: .85rem; }
 .stats dd { color: var(--hero-accent); font-family: Georgia, serif; font-size: 2rem; line-height: 1.24; }
 
-/* Hiển thị công thức */
+/* Tìm, lọc và hiển thị công thức */
 .section { margin-bottom: 2.5rem; scroll-margin-top: 1rem; }
 .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .count { color: var(--muted); font-size: .875rem; margin-top: .3rem; }
+.search-field { position: relative; flex: 0 1 21rem; min-width: 0; }
+.search-field span { position: absolute; left: .9rem; top: 50%; transform: translateY(-50%); font-size: 1.15rem; }
+.search-field input[type="search"] { width: 100%; padding-left: 2.35rem; }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .8rem;
+  border-block: 1px solid var(--line);
+  padding-block: .85rem;
+  margin-bottom: 1rem;
+}
+.chips, .filter-options { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.chip {
+  padding: .5rem .8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: .9rem;
+  font-weight: 600;
+}
+.chip.active { background: var(--green); color: var(--on-green); border-color: var(--green); }
+.chip:hover { border-color: var(--green); }
+.checkbox { display: inline-flex; align-items: center; gap: .35rem; font-size: .9rem; }
+.filter-options select { font-size: .9rem; padding: .5rem; }
+
 .recipe-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
 .recipe-card {
   display: flex;
@@ -185,6 +211,7 @@ dialog::backdrop { background: #101914b3; }
   .intro { grid-template-columns: minmax(0, 1fr); margin-block: 1.25rem 1.75rem; gap: 1.25rem; }
   .stats div { padding-left: .3rem; }
   .section-heading { align-items: stretch; flex-direction: column; gap: .65rem; }
+  .search-field { flex-basis: auto; }
   .recipe-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
