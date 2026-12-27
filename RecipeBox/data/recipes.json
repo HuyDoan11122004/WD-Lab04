@@ -1,0 +1,134 @@
+[
+  {
+    "id": 1,
+    "name": "Phở bò",
+    "category": "Món chính",
+    "cuisine": "Việt Nam",
+    "time": 90,
+    "difficulty": "Khó",
+    "servings": 4,
+    "favorite": true,
+    "ingredients": ["Bánh phở", "Thịt bò", "Xương bò", "Gừng", "Hành tây", "Hoa hồi", "Quế"]
+  },
+  {
+    "id": 2,
+    "name": "Salad khoai tây",
+    "category": "Món phụ",
+    "cuisine": "Châu Âu",
+    "time": 25,
+    "difficulty": "Dễ",
+    "servings": 3,
+    "favorite": true,
+    "ingredients": ["Khoai tây", "Trứng gà", "Dưa chuột", "Xốt mayonnaise", "Tiêu"]
+  },
+  {
+    "id": 3,
+    "name": "Chè đậu xanh",
+    "category": "Tráng miệng",
+    "cuisine": "Việt Nam",
+    "time": 40,
+    "difficulty": "Dễ",
+    "servings": 4,
+    "favorite": false,
+    "ingredients": ["Đậu xanh", "Đường phèn", "Nước cốt dừa", "Lá dứa"]
+  },
+  {
+    "id": 4,
+    "name": "Trà đào cam sả",
+    "category": "Đồ uống",
+    "cuisine": "Việt Nam",
+    "time": 15,
+    "difficulty": "Dễ",
+    "servings": 2,
+    "favorite": true,
+    "ingredients": ["Trà đen", "Đào ngâm", "Cam", "Sả", "Đá viên"]
+  },
+  {
+    "id": 5,
+    "name": "Mì Ý xốt cà chua",
+    "category": "Món chính",
+    "cuisine": "Châu Âu",
+    "time": 30,
+    "difficulty": "Dễ",
+    "servings": 2,
+    "favorite": false,
+    "ingredients": ["Mì spaghetti", "Cà chua", "Tỏi", "Dầu ô liu", "Húng quế"]
+  },
+  {
+    "id": 6,
+    "name": "Canh chua cá lóc",
+    "category": "Món chính",
+    "cuisine": "Việt Nam",
+    "time": 45,
+    "difficulty": "Vừa",
+    "servings": 4,
+    "favorite": false,
+    "ingredients": ["Cá lóc", "Me", "Dứa", "Cà chua", "Đậu bắp", "Giá đỗ"]
+  },
+  {
+    "id": 7,
+    "name": "Súp bí đỏ",
+    "category": "Món phụ",
+    "cuisine": "Châu Âu",
+    "time": 30,
+    "difficulty": "Dễ",
+    "servings": 3,
+    "favorite": true,
+    "ingredients": ["Bí đỏ", "Hành tây", "Kem tươi", "Nước dùng", "Bơ"]
+  },
+  {
+    "id": 8,
+    "name": "Bánh flan",
+    "category": "Tráng miệng",
+    "cuisine": "Châu Âu",
+    "time": 60,
+    "difficulty": "Vừa",
+    "servings": 6,
+    "favorite": false,
+    "ingredients": ["Trứng gà", "Sữa tươi", "Đường", "Vani"]
+  },
+  {
+    "id": 9,
+    "name": "Cơm cuộn rong biển",
+    "category": "Món chính",
+    "cuisine": "Châu Á",
+    "time": 50,
+    "difficulty": "Vừa",
+    "servings": 3,
+    "favorite": false,
+    "ingredients": ["Cơm", "Rong biển", "Trứng gà", "Cà rốt", "Dưa chuột", "Dầu mè"]
+  },
+  {
+    "id": 10,
+    "name": "Sinh tố bơ",
+    "category": "Đồ uống",
+    "cuisine": "Việt Nam",
+    "time": 10,
+    "difficulty": "Dễ",
+    "servings": 2,
+    "favorite": false,
+    "ingredients": ["Bơ", "Sữa tươi", "Sữa đặc", "Đá viên"]
+  },
+  {
+    "id": 11,
+    "name": "Salad bơ cà chua",
+    "category": "Món phụ",
+    "cuisine": "Khác",
+    "time": 15,
+    "difficulty": "Dễ",
+    "servings": 2,
+    "favorite": true,
+    "ingredients": ["Bơ", "Cà chua bi", "Hành tím", "Chanh", "Dầu ô liu"]
+  },
+  {
+    "id": 12,
+    "name": "Gà sốt teriyaki",
+    "category": "Món chính",
+    "cuisine": "Châu Á",
+    "time": 35,
+    "difficulty": "Vừa",
+    "servings": 2,
+    "favorite": false,
+    "ingredients": ["Thịt gà", "Nước tương", "Gừng", "Đường", "Mè trắng"]
+  }
+]

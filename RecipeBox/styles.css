@@ -1,0 +1,192 @@
+/* Màu giao diện và kiểu chữ */
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.5;
+  scroll-behavior: smooth;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  --paper: #f6f3ea;
+  --surface: #fffcf5;
+  --text: #212922;
+  --muted: #535e53;
+  --line: #d6d9cd;
+  --green: #254736;
+  --on-green: #fffef8;
+  --hero: #173e31;
+  --hero-text: #fff9eb;
+  --hero-muted: #d5e3d9;
+  --hero-accent: #f5d48c;
+  --highlight: #e5ebdf;
+  --favorite: #a13537;
+  --danger: #a33835;
+  --danger-bg: #fae6e2;
+  --focus: #a36a1e;
+  background: var(--paper);
+  color: var(--text);
+  margin: 0;
+}
+body.dark-mode {
+  color-scheme: dark;
+  --paper: #161d18;
+  --surface: #202922;
+  --text: #f4f1e8;
+  --muted: #bed0c1;
+  --line: #45594b;
+  --green: #a8d2ac;
+  --on-green: #14291a;
+  --hero: #254536;
+  --hero-text: #fff9eb;
+  --hero-muted: #d6e6dc;
+  --hero-accent: #f5d48c;
+  --highlight: #2e3d31;
+  --favorite: #ffabab;
+  --danger: #ffb1a7;
+  --danger-bg: #452b29;
+  --focus: #f5d48c;
+}
+h1, h2, h3, p, dl, dd { margin: 0; }
+h1, h2, .wordmark { font-family: Georgia, "Times New Roman", serif; }
+h1 { font-size: clamp(2.6rem, 5.7vw, 5rem); font-weight: 500; line-height: 1.06; }
+h2 { font-size: clamp(1.8rem, 3vw, 2.5rem); font-weight: 500; line-height: 1.12; }
+h2, h3, p, dd, li { overflow-wrap: anywhere; }
+a { color: inherit; }
+input, button, select, textarea { font: inherit; color: inherit; }
+input[type="checkbox"], input[type="range"] { accent-color: var(--green); }
+input:not([type="checkbox"], [type="range"]), textarea, select {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: .55rem;
+  padding: .65rem .8rem;
+  min-width: 0;
+}
+textarea { resize: vertical; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+button { cursor: pointer; }
+button:disabled { opacity: .65; cursor: default; }
+
+/* Điều hướng, tổng quan và các nút */
+.container { width: min(1190px, calc(100% - 3rem)); margin-inline: auto; }
+.site-header { border-bottom: 1px solid var(--line); }
+.header-inner { min-height: 4.5rem; display: flex; align-items: center; gap: 1.75rem; }
+.wordmark { font-size: 1.8rem; font-weight: bold; text-decoration: none; }
+.wordmark span { color: var(--focus); }
+.header-inner nav { display: flex; flex-wrap: wrap; gap: .4rem 1.4rem; margin-left: auto; }
+.header-inner nav a { color: var(--muted); font-weight: 600; text-decoration: none; }
+.header-inner nav a:hover { text-decoration: underline; }
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .3rem;
+  padding: .6rem .9rem;
+  min-height: 42px;
+  border: 1px solid transparent;
+  border-radius: .55rem;
+  font-weight: 650;
+  font-size: .9rem;
+  text-decoration: none;
+  text-align: center;
+}
+.primary { background: var(--green); color: var(--on-green); }
+.secondary { background: transparent; border-color: var(--line); }
+.button:hover:enabled, a.button:hover { box-shadow: inset 0 0 0 1px currentColor; }
+.intro {
+  background: var(--hero);
+  color: var(--hero-text);
+  margin-block: 2rem 2.75rem;
+  padding: clamp(1.25rem, 4vw, 3rem);
+  border-radius: 1.25rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  align-items: end;
+  gap: 2rem;
+}
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: start;
+  border-top: 1px solid #ffffff44;
+  padding: .6rem 0 .55rem 1rem;
+}
+.stats dt { color: var(--hero-muted); font-size: .85rem; }
+.stats dd { color: var(--hero-accent); font-family: Georgia, serif; font-size: 2rem; line-height: 1.24; }
+
+/* Hiển thị công thức */
+.section { margin-bottom: 2.5rem; scroll-margin-top: 1rem; }
+.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.count { color: var(--muted); font-size: .875rem; margin-top: .3rem; }
+.recipe-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .85rem; }
+.recipe-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: .75rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: .75rem;
+  padding: 1rem;
+}
+.card-top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.category-badge {
+  border-radius: .3rem;
+  background: var(--highlight);
+  color: var(--green);
+  padding: .2rem .48rem;
+  font-size: .76rem;
+  font-weight: 700;
+}
+.category-badge[data-kind="side"] { background: #e1eadb; color: #345339; }
+.category-badge[data-kind="dessert"] { background: #f5e3dc; color: #833c36; }
+.category-badge[data-kind="drink"] { background: #f3ebca; color: #684f12; }
+.recipe-card h3 { font-size: 1.24rem; line-height: 1.25; }
+.recipe-card .cuisine { color: var(--muted); font-size: .9rem; }
+.card-meta { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem .6rem; padding: 0; margin: 0; }
+.card-meta li { color: var(--muted); font-size: .8rem; padding: .22rem .4rem; background: var(--highlight); border-radius: 4px; }
+.card-actions { display: flex; flex-wrap: wrap; gap: .3rem .7rem; margin-top: auto; border-top: 1px solid var(--line); padding-top: .55rem; }
+.card-actions button { background: transparent; border: 0; padding: .3rem .15rem; font-size: .88rem; font-weight: 650; }
+.card-actions button:hover { text-decoration: underline; }
+
+.state { border: 1px dashed var(--line); border-radius: .7rem; padding: 1.25rem; color: var(--muted); text-align: center; margin-bottom: 1rem; }
+.state .button { margin-top: .65rem; }
+.state.error-state { color: var(--danger); border-color: var(--danger); background: var(--danger-bg); }
+
+/* Hộp thoại và chân trang */
+.site-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; border-top: 1px solid var(--line); margin-block: 0 1rem; padding-top: 1rem; color: var(--muted); }
+.site-footer span { font-family: Georgia, serif; font-weight: bold; }
+
+dialog {
+  width: min(34rem, calc(100% - 2rem));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--text);
+}
+dialog::backdrop { background: #101914b3; }
+.dialog-content { padding: clamp(1rem, 3vw, 1.75rem); }
+.dialog-content h2 { margin-bottom: .75rem; }
+.dialog-content h3 { margin-top: 1rem; }
+.dialog-content dl { display: grid; grid-template-columns: minmax(0, 7rem) minmax(0, 1fr); gap: .35rem .75rem; }
+.dialog-content dt { color: var(--muted); }
+.dialog-content ul { margin: .4rem 0 1rem; padding-left: 1.25rem; }
+.dialog-content form { text-align: right; }
+
+/* Bố cục màn hình nhỏ */
+@media (max-width: 880px) {
+  .recipe-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 620px) {
+  .container { width: calc(100% - 2rem); }
+  .header-inner { gap: .6rem; flex-wrap: wrap; padding-block: .6rem; justify-content: space-between; }
+  .header-inner nav { order: 1; margin-left: 0; width: 100%; padding: .2rem 0; }
+  .intro { grid-template-columns: minmax(0, 1fr); margin-block: 1.25rem 1.75rem; gap: 1.25rem; }
+  .stats div { padding-left: .3rem; }
+  .section-heading { align-items: stretch; flex-direction: column; gap: .65rem; }
+  .recipe-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+}

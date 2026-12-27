@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="RecipeBox — sổ công thức nấu ăn cá nhân">
+  <title>RecipeBox | Sổ công thức</title>
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAASElEQVR4nGMQtzP8P5CYYdQBow4YdcCgdsDXKz1UwRQ5gBgHUmLGqANGHTDqgFEHjDpg1AGD3wEDWh3TA486YNQBow4YcAcAADA5ur9DrL/oAAAAAElFTkSuQmCC">
+  <link rel="stylesheet" href="styles.css">
+  <script src="js/app.js" defer></script>
+</head>
+<body>
+  <!-- Điều hướng và chế độ hiển thị -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="wordmark" href="#tong-quan">RecipeBox<span>.</span></a>
+      <nav aria-label="Điều hướng chính">
+        <a href="#cong-thuc">Công thức</a>
+      </nav>
+      <button class="button secondary theme-button" id="theme-toggle" type="button" aria-pressed="false">☾ Chế độ tối</button>
+    </div>
+  </header>
+
+  <main class="container" id="tong-quan">
+    <!-- Tổng quan về toàn bộ sổ công thức -->
+    <section class="intro" aria-labelledby="page-title">
+      <div>
+        <h1 id="page-title">Sổ tay vào bếp</h1>
+      </div>
+      <dl class="stats" aria-label="Thống kê công thức">
+        <div><dt>Công thức</dt><dd id="stat-total">0</dd></div>
+        <div><dt>Món yêu thích</dt><dd id="stat-favorites">0</dd></div>
+        <div><dt>Món ≤ 30 phút</dt><dd id="stat-quick">0</dd></div>
+        <div><dt>Phút trung bình</dt><dd id="stat-average">0</dd></div>
+      </dl>
+    </section>
+
+    <!-- Danh sách công thức -->
+    <section class="section" id="cong-thuc" aria-labelledby="shelf-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="shelf-title">Công thức của tôi</h2>
+          <p class="count" id="result-count" aria-live="polite"></p>
+        </div>
+      </div>
+
+      <div class="state" id="list-state" role="status" hidden></div>
+      <div class="recipe-grid" id="recipe-grid"></div>
+    </section>
+
+    <footer class="site-footer">
+      <span>RecipeBox</span>
+    </footer>
+  </main>
+
+  <dialog id="recipe-dialog" aria-labelledby="detail-title">
+    <div class="dialog-content">
+      <div id="dialog-body"></div>
+      <form method="dialog">
+        <button class="button secondary" type="submit">Đóng</button>
+      </form>
+    </div>
+  </dialog>
+</body>
+</html>
