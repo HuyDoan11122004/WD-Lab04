@@ -16,6 +16,7 @@
       <a class="wordmark" href="#tong-quan">RecipeBox<span>.</span></a>
       <nav aria-label="Điều hướng chính">
         <a href="#cong-thuc">Công thức</a>
+        <a href="#nhap-cong-thuc">Thêm món</a>
       </nav>
       <button class="button secondary theme-button" id="theme-toggle" type="button" aria-pressed="false">☾ Chế độ tối</button>
     </div>
@@ -26,6 +27,7 @@
     <section class="intro" aria-labelledby="page-title">
       <div>
         <h1 id="page-title">Sổ tay vào bếp</h1>
+        <a class="button primary" href="#nhap-cong-thuc">＋ Thêm công thức</a>
       </div>
       <dl class="stats" aria-label="Thống kê công thức">
         <div><dt>Công thức</dt><dd id="stat-total">0</dd></div>
@@ -76,8 +78,78 @@
       <div class="recipe-grid" id="recipe-grid"></div>
     </section>
 
+    <!-- Form thêm và sửa dùng chung -->
+    <section class="section panel" id="nhap-cong-thuc" aria-labelledby="form-title">
+      <div class="section-heading">
+        <h2 id="form-title">Thêm công thức</h2>
+      </div>
+      <form id="recipe-form" novalidate>
+        <input type="hidden" name="id">
+        <div class="form-grid">
+          <div class="field">
+            <label for="name">Tên món</label>
+            <input id="name" name="name" type="text" minlength="2" required aria-describedby="error-name" placeholder="VD: Gỏi cuốn tôm">
+            <small class="error" id="error-name" data-error-for="name"></small>
+          </div>
+          <div class="field">
+            <label for="category">Loại món</label>
+            <select id="category" name="category" required aria-describedby="error-category">
+              <option value="">Chọn loại món</option>
+              <option>Món chính</option>
+              <option>Món phụ</option>
+              <option>Tráng miệng</option>
+              <option>Đồ uống</option>
+            </select>
+            <small class="error" id="error-category" data-error-for="category"></small>
+          </div>
+          <div class="field">
+            <label for="cuisine">Ẩm thực</label>
+            <select id="cuisine" name="cuisine" required aria-describedby="error-cuisine">
+              <option value="">Chọn ẩm thực</option>
+              <option>Việt Nam</option>
+              <option>Châu Á</option>
+              <option>Châu Âu</option>
+              <option>Khác</option>
+            </select>
+            <small class="error" id="error-cuisine" data-error-for="cuisine"></small>
+          </div>
+          <div class="field">
+            <label for="time">Thời gian (phút)</label>
+            <input id="time" name="time" type="number" min="1" max="1440" step="1" required aria-describedby="error-time" placeholder="VD: 30">
+            <small class="error" id="error-time" data-error-for="time"></small>
+          </div>
+          <div class="field">
+            <label for="difficulty">Độ khó</label>
+            <select id="difficulty" name="difficulty" required aria-describedby="error-difficulty">
+              <option value="">Chọn độ khó</option>
+              <option>Dễ</option>
+              <option>Vừa</option>
+              <option>Khó</option>
+            </select>
+            <small class="error" id="error-difficulty" data-error-for="difficulty"></small>
+          </div>
+          <div class="field">
+            <label for="servings">Khẩu phần <output id="servings-output" for="servings">2</output> người</label>
+            <input id="servings" name="servings" type="range" value="2" min="1" max="10" step="1" aria-describedby="error-servings">
+            <small class="error" id="error-servings" data-error-for="servings"></small>
+          </div>
+          <div class="field full-width">
+            <label for="ingredients">Nguyên liệu</label>
+            <textarea id="ingredients" name="ingredients" rows="4" required aria-describedby="ingredients-hint error-ingredients" placeholder="Bánh tráng&#10;Tôm&#10;Xà lách"></textarea>
+            <small class="hint" id="ingredients-hint">Mỗi dòng một nguyên liệu.</small>
+            <small class="error" id="error-ingredients" data-error-for="ingredients"></small>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="button primary" id="save-recipe" type="submit" disabled>Lưu công thức</button>
+          <button class="button secondary" id="reset-form" type="reset">Làm mới</button>
+        </div>
+      </form>
+    </section>
+
     <footer class="site-footer">
       <span>RecipeBox</span>
+      <button class="button secondary" id="restore-seed" type="button" disabled>↺ Khôi phục dữ liệu gốc</button>
     </footer>
   </main>
 
@@ -89,5 +161,6 @@
       </form>
     </div>
   </dialog>
+  <p class="notice" id="notice" role="status" hidden></p>
 </body>
 </html>

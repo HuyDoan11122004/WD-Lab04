@@ -1,10 +1,14 @@
 /* Dữ liệu và trạng thái giao diện */
 const DATA_URL = "data/recipes.json";
+const STORAGE_KEY = "recipebox.recipes";
 const THEME_KEY = "recipebox.theme";
 const CATEGORIES = { "Món chính": "main", "Món phụ": "side", "Tráng miệng": "dessert", "Đồ uống": "drink" };
+const CUISINES = ["Việt Nam", "Châu Á", "Châu Âu", "Khác"];
+const DIFFICULTIES = ["Dễ", "Vừa", "Khó"];
 
 let recipes = [];
 let listStatus = "loading";
+let noticeTimer;
 const filters = { keyword: "", category: "all", difficulty: "all", favorite: false, sort: "newest" };
 
 const grid = document.querySelector("#recipe-grid");
@@ -12,8 +16,16 @@ const listState = document.querySelector("#list-state");
 const resultCount = document.querySelector("#result-count");
 const searchInput = document.querySelector("#search-input");
 const categoryFilter = document.querySelector("#category-filter");
+const form = document.querySelector("#recipe-form");
+const fields = form.elements;
+const formTitle = document.querySelector("#form-title");
+const saveButton = document.querySelector("#save-recipe");
+const resetButton = document.querySelector("#reset-form");
+const servingsOutput = document.querySelector("#servings-output");
+const restoreButton = document.querySelector("#restore-seed");
 const dialog = document.querySelector("#recipe-dialog");
 const dialogBody = document.querySelector("#dialog-body");
+const notice = document.querySelector("#notice");
 const themeToggle = document.querySelector("#theme-toggle");
 
 /* Tiện ích hiển thị và tìm kiếm */
@@ -41,6 +53,13 @@ function showState(box, state, message) {
   box.classList.toggle("error-state", state === "error");
   box.dataset.state = state;
   box.textContent = message;
+}
+
+function announce(message) {
+  notice.textContent = message;
+  notice.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { notice.hidden = true; }, 2800);
 }
 
 function applyTheme(isDark) {
@@ -80,6 +99,8 @@ function createCard(recipe) {
     <article class="recipe-card" data-id="${recipe.id}">
       <div class="card-top">
         <span class="category-badge" data-kind="${CATEGORIES[recipe.category]}">${escapeHTML(recipe.category)}</span>
+        <button class="heart" type="button" data-action="favorite" aria-pressed="${recipe.favorite}"
+          aria-label="Yêu thích: ${escapeHTML(recipe.name)}">${recipe.favorite ? "♥" : "♡"}</button>
       </div>
       <div>
         <h3>${escapeHTML(recipe.name)}</h3>
@@ -92,6 +113,8 @@ function createCard(recipe) {
       </ul>
       <div class="card-actions">
         <button type="button" data-action="detail">Chi tiết</button>
+        <button type="button" data-action="edit">Sửa</button>
+        <button type="button" data-action="delete">Xóa</button>
       </div>
     </article>`;
 }
@@ -122,12 +145,31 @@ function renderStats() {
   document.querySelector("#stat-average").textContent = total ? Math.round(totalTime / total) : 0;
 }
 
-/* Tải JSON ban đầu và thử tải lại */
+/* Tải JSON ban đầu, thử lại và lưu dữ liệu cục bộ */
+function readStorage() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (!Array.isArray(saved)) return false;
+    recipes = saved;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function refresh() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(recipes));
+  renderStats();
+  renderList();
+}
+
 async function loadRecipes() {
   listStatus = "loading";
   showState(listState, "loading", "Đang tải công thức…");
   grid.replaceChildren();
   resultCount.textContent = "";
+  saveButton.disabled = true;
+  restoreButton.disabled = true;
 
   try {
     const response = await fetch(DATA_URL, { cache: "no-cache" });
@@ -137,8 +179,9 @@ async function loadRecipes() {
 
     recipes = data;
     listStatus = "ready";
-    renderStats();
-    renderList();
+    saveButton.disabled = false;
+    restoreButton.disabled = false;
+    refresh();
   } catch {
     listStatus = "error";
     showState(listState, "error", "Không tải được công thức. Hãy kiểm tra kết nối và đường dẫn data/recipes.json.");
@@ -150,6 +193,12 @@ async function loadRecipes() {
     listState.append(document.createElement("br"), retry);
   }
 }
+
+restoreButton.addEventListener("click", () => {
+  if (!confirm("Khôi phục công thức gốc và bỏ mọi thay đổi đã lưu?")) return;
+  form.reset();
+  loadRecipes();
+});
 
 /* Tìm kiếm, lọc và phím tắt */
 searchInput.addEventListener("input", () => {
@@ -203,7 +252,22 @@ grid.addEventListener("click", (event) => {
   const recipe = recipes.find((item) => item.id === id);
   if (!recipe) return;
 
-  if (button.dataset.action === "detail") openDetails(recipe);
+  switch (button.dataset.action) {
+    case "favorite":
+      recipe.favorite = !recipe.favorite;
+      refresh();
+      (grid.querySelector(`[data-id="${id}"] .heart`) || document.querySelector("#favorite-filter")).focus();
+      break;
+    case "detail":
+      openDetails(recipe);
+      break;
+    case "edit":
+      startEdit(recipe);
+      break;
+    case "delete":
+      deleteRecipe(recipe);
+      break;
+  }
 });
 
 function openDetails(recipe) {
@@ -226,6 +290,132 @@ dialog.addEventListener("click", (event) => {
   if (event.target === dialog) dialog.close();
 });
 
-/* Khởi động ứng dụng */
+function deleteRecipe(recipe) {
+  if (!confirm(`Xóa công thức “${recipe.name}”?`)) return;
+  recipes = recipes.filter((item) => item.id !== recipe.id);
+  if (Number(fields.id.value) === recipe.id) form.reset();
+  refresh();
+  searchInput.focus({ preventScroll: true });
+  announce(`Đã xóa “${recipe.name}”.`);
+}
+
+/* Form thêm và sửa, kiểm tra từng ô */
+function readForm() {
+  const data = new FormData(form);
+  return {
+    name: data.get("name").trim(),
+    category: data.get("category"),
+    cuisine: data.get("cuisine"),
+    time: Number(data.get("time")),
+    difficulty: data.get("difficulty"),
+    servings: Number(data.get("servings")),
+    ingredients: data.get("ingredients").split("\n").map((line) => line.trim()).filter(Boolean),
+  };
+}
+
+function validateRecipe(recipe) {
+  const errors = {};
+  if (recipe.name.length < 2) errors.name = "Tên món cần ít nhất 2 ký tự.";
+  if (!Object.hasOwn(CATEGORIES, recipe.category)) errors.category = "Hãy chọn loại món.";
+  if (!CUISINES.includes(recipe.cuisine)) errors.cuisine = "Hãy chọn ẩm thực.";
+  if (!Number.isInteger(recipe.time) || recipe.time < 1 || recipe.time > 1440) {
+    errors.time = "Nhập số phút nguyên từ 1 đến 1440.";
+  }
+  if (!DIFFICULTIES.includes(recipe.difficulty)) errors.difficulty = "Hãy chọn độ khó.";
+  if (!Number.isInteger(recipe.servings) || recipe.servings < 1 || recipe.servings > 10) {
+    errors.servings = "Khẩu phần cần từ 1 đến 10 người.";
+  }
+  if (!recipe.ingredients.length) errors.ingredients = "Nhập ít nhất một nguyên liệu.";
+  return errors;
+}
+
+function setFieldError(errorBox, message) {
+  const field = fields[errorBox.dataset.errorFor];
+  errorBox.textContent = message;
+  field.classList.toggle("invalid", Boolean(message));
+  field.setAttribute("aria-invalid", String(Boolean(message)));
+}
+
+function showErrors(errors) {
+  form.querySelectorAll("[data-error-for]").forEach((box) => {
+    setFieldError(box, errors[box.dataset.errorFor] || "");
+  });
+}
+
+form.addEventListener("input", (event) => {
+  const field = event.target;
+  const errorBox = document.querySelector(`[data-error-for="${field.name}"]`);
+  if (errorBox) setFieldError(errorBox, "");
+  if (field === fields.servings) servingsOutput.value = field.value;
+});
+
+function nextRecipeId() {
+  let id = Date.now();
+  while (recipes.some((recipe) => recipe.id === id)) id += 1;
+  return id;
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (listStatus !== "ready") return;
+  const data = readForm();
+  const errors = validateRecipe(data);
+  showErrors(errors);
+  const firstInvalid = form.querySelector(".invalid");
+  if (firstInvalid) {
+    firstInvalid.focus();
+    return;
+  }
+
+  const id = Number(fields.id.value);
+  if (id) {
+    const recipe = recipes.find((item) => item.id === id);
+    if (!recipe) return;
+    Object.assign(recipe, data);
+    announce(`Đã cập nhật “${recipe.name}”.`);
+  } else {
+    recipes.push({ id: nextRecipeId(), ...data, favorite: false });
+    announce(`Đã lưu “${data.name}”.`);
+  }
+  form.reset();
+  refresh();
+  document.querySelector("#cong-thuc").scrollIntoView();
+});
+
+function startEdit(recipe) {
+  fields.id.value = recipe.id;
+  fields.name.value = recipe.name;
+  fields.category.value = recipe.category;
+  fields.cuisine.value = recipe.cuisine;
+  fields.time.value = recipe.time;
+  fields.difficulty.value = recipe.difficulty;
+  fields.servings.value = recipe.servings;
+  fields.ingredients.value = recipe.ingredients.join("\n");
+  servingsOutput.value = recipe.servings;
+  formTitle.textContent = `Sửa “${recipe.name}”`;
+  saveButton.textContent = "Lưu thay đổi";
+  resetButton.textContent = "Hủy sửa";
+  showErrors({});
+  fields.name.focus();
+}
+
+form.addEventListener("reset", () => {
+  fields.id.value = "";
+  formTitle.textContent = "Thêm công thức";
+  saveButton.textContent = "Lưu công thức";
+  resetButton.textContent = "Làm mới";
+  servingsOutput.value = fields.servings.defaultValue;
+  showErrors({});
+});
+
+/* Khởi động: ưu tiên dữ liệu của người dùng */
 applyTheme(localStorage.getItem(THEME_KEY) === "dark");
-loadRecipes();
+if (readStorage()) {
+  listStatus = "ready";
+  saveButton.disabled = false;
+  restoreButton.disabled = false;
+  renderStats();
+  renderList();
+} else {
+  loadRecipes();
+}
