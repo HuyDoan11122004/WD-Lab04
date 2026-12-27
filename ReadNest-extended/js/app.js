@@ -6,12 +6,18 @@
 
 /* ---------- BƯỚC 05 · Hằng số và trạng thái ứng dụng ---------- */
 const DATA_URL = "data/books.json";              // nguồn dữ liệu (file JSON cục bộ)
-const STORAGE_KEY = "readnest.books";            // khóa lưu trong localStorage
+const STORAGE_KEY = "readnest.extended.books";   // tủ sách riêng để đối chiếu với bản gốc
+const THEME_KEY = "readnest.extended.theme";
+const PAGE_SIZE = 8;
 const STATUS_LABELS = { want: "Muốn đọc", reading: "Đang đọc", done: "Đã đọc" };
 const STATUS_ORDER = ["want", "reading", "done"];
 const COVER_COLORS = ["#b5562f", "#3d6bb3", "#4f7d4a", "#c98a1d", "#7a4f9a", "#2f7d78"];
 
 let books = [];                                  // mảng các object sách — "nguồn sự thật"
+let currentPage = 1;
+let dataReady = false;
+let pendingDelete = null;
+let undoTimer;
 const filters = {                                // object gom mọi điều kiện lọc
   keyword: "",
   status: "all",
@@ -37,6 +43,26 @@ const descCount = document.querySelector("#desc-count");
 const dialog = document.querySelector("#book-dialog");
 const dialogBody = document.querySelector("#dialog-body");
 const toastBox = document.querySelector("#toast");
+const undoBox = document.querySelector("#undo-toast");
+const themeToggle = document.querySelector("#theme-toggle");
+const pagination = document.querySelector("#pagination");
+const pageInfo = document.querySelector("#page-info");
+const prevPage = document.querySelector("#page-prev");
+const nextPage = document.querySelector("#page-next");
+const formActions = document.querySelector("#book-form-actions");
+const resetDataButton = document.querySelector("#reset-data");
+
+/* F1 · Giao diện tối */
+function applyTheme(isDark) {
+  document.body.classList.toggle("dark-mode", isDark);
+  themeToggle.setAttribute("aria-pressed", String(isDark));
+}
+
+themeToggle.addEventListener("click", () => {
+  const isDark = !document.body.classList.contains("dark-mode");
+  applyTheme(isDark);
+  localStorage.setItem(THEME_KEY, isDark ? "dark" : "light");
+});
 
 /* ---------- BƯỚC 06 · Hàm tiện ích: toán tử, điều kiện, chuỗi ---------- */
 // Chống chèn HTML: mọi dữ liệu người dùng nhập đều đi qua hàm này trước khi vào innerHTML
@@ -65,12 +91,23 @@ function renderStars(rating) {
 function getProgress(book) {
   if (book.status === "done") return 100;
   if (!book.pages) return 0;
-  return Math.min(100, Math.round((book.pagesRead / book.pages) * 100));
+  return Math.min(99, Math.round((book.pagesRead / book.pages) * 100));
 }
 
 /* ---------- BƯỚC 09 · Tạo HTML cho MỘT cuốn sách (template literal) ---------- */
 function createBookCard(book) {
   const progress = getProgress(book);
+  const progressControls = book.status === "reading" ? `
+    <form class="reading-progress" novalidate>
+      <label for="pages-read-${book.id}">Số trang đã đọc / ${book.pages} trang</label>
+      <div class="reading-controls">
+        <button class="btn btn-ghost btn-small" type="button" data-action="progress">+10 trang</button>
+        <input id="pages-read-${book.id}" name="pagesRead" type="number"
+          min="0" step="1" required value="${book.pagesRead}" aria-describedby="progress-error-${book.id}">
+        <button class="btn btn-ghost btn-small" type="submit">Lưu</button>
+      </div>
+      <small class="error" id="progress-error-${book.id}" aria-live="polite" hidden></small>
+    </form>` : "";
   return `
     <article class="book-card" data-id="${book.id}">
       <div class="cover" style="background:${book.color}">
@@ -86,6 +123,7 @@ function createBookCard(book) {
         </div>
         <div class="progress" title="Tiến độ ${progress}%"><span style="width:${progress}%"></span></div>
       </div>
+      ${progressControls}
       <div class="card-actions">
         <button type="button" data-action="detail">Chi tiết</button>
         <button type="button" data-action="status">Đổi trạng thái</button>
@@ -126,7 +164,15 @@ function getVisibleBooks() {
 }
 
 function renderBooks() {
+  if (!dataReady) return;
   const visible = getVisibleBooks();
+  // F6 · Chỉ cắt trang sau khi đã lọc và sắp xếp toàn bộ kết quả.
+  const pageCount = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  currentPage = Math.min(currentPage, pageCount);
+  pagination.hidden = pageCount === 1;
+  pageInfo.textContent = `Trang ${currentPage} / ${pageCount}`;
+  prevPage.disabled = currentPage === 1;
+  nextPage.disabled = currentPage === pageCount;
   resultCount.textContent = `${visible.length}/${books.length} cuốn`;
 
   if (visible.length === 0) {
@@ -135,8 +181,26 @@ function renderBooks() {
     return;
   }
   hideState();
-  grid.innerHTML = visible.map(createBookCard).join("");
+  const start = (currentPage - 1) * PAGE_SIZE;
+  grid.innerHTML = visible.slice(start, start + PAGE_SIZE).map(createBookCard).join("");
 }
+
+function renderFirstPage() {
+  currentPage = 1;
+  renderBooks();
+}
+
+prevPage.addEventListener("click", () => {
+  currentPage -= 1;
+  renderBooks();
+  if (prevPage.disabled) nextPage.focus();
+});
+
+nextPage.addEventListener("click", () => {
+  currentPage += 1;
+  renderBooks();
+  if (nextPage.disabled) prevPage.focus();
+});
 
 /* ---------- BƯỚC 11 · Thống kê bằng reduce và cập nhật textContent ---------- */
 function renderStats() {
@@ -156,11 +220,13 @@ function renderStats() {
 
 function renderCategoryOptions() {
   // Set loại bỏ phần tử trùng; [...new Set()] đổi lại thành mảng
-  const categories = [...new Set(books.map((b) => b.category))].sort();
+  const categories = new Set(books.map((b) => b.category));
+  // Giữ bộ lọc hiện tại khi cuốn cuối cùng của thể loại bị xóa.
+  if (filters.category !== "all") categories.add(filters.category);
   categoryFilter.innerHTML =
     `<option value="all">Mọi thể loại</option>` +
-    categories.map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("");
-  categoryFilter.value = categories.includes(filters.category) ? filters.category : "all";
+    [...categories].sort().map((c) => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join("");
+  categoryFilter.value = filters.category;
 }
 
 // Gọi mỗi khi dữ liệu thay đổi: lưu + vẽ lại mọi phần phụ thuộc vào dữ liệu
@@ -190,21 +256,36 @@ function hideState() {
 }
 
 /* ---------- BƯỚC 13 · Fetch API: tải JSON bất đồng bộ ---------- */
+function setDataReady(ready) {
+  dataReady = ready;
+  formActions.disabled = !ready;
+}
+
 async function loadBooks() {
+  setDataReady(false);
+  resetDataButton.disabled = true;
   showState("loading", "Đang tải tủ sách…");
   grid.innerHTML = "";
+  pagination.hidden = true;
   try {
     const res = await fetch(DATA_URL);
     if (!res.ok) {
       throw new Error(`Máy chủ trả về mã ${res.status}`);
     }
-    books = await res.json();
+    const data = await res.json();
+    if (!Array.isArray(data)) throw new Error("Dữ liệu phải là một mảng.");
+    books = data;
+    currentPage = 1;
+    setDataReady(true);
     refresh();
     toast(`Đã tải ${books.length} cuốn sách từ ${DATA_URL}`);
   } catch (error) {
+    setDataReady(false);
     console.error("Lỗi tải dữ liệu:", error);
     resultCount.textContent = "0 cuốn";
-    showState("error", `Không tải được dữ liệu (${error.message}). Hãy mở trang bằng Live Server và kiểm tra đường dẫn file JSON.`);
+    showState("error", `Không tải được dữ liệu (${escapeHTML(error.message)}). Hãy mở trang qua localhost và kiểm tra đường dẫn file JSON.`);
+  } finally {
+    resetDataButton.disabled = false;
   }
 }
 
@@ -227,7 +308,24 @@ function loadFromStorage() {
 /* ---------- BƯỚC 15 · Sự kiện input: tìm kiếm ngay khi gõ ---------- */
 searchInput.addEventListener("input", (event) => {
   filters.keyword = event.target.value;
-  renderBooks();
+  renderFirstPage();
+});
+
+/* F3 · Phím tắt, ưu tiên ô nhập và Esc của dialog */
+document.addEventListener("keydown", (event) => {
+  if (event.defaultPrevented || event.isComposing || dialog.open) return;
+  if (event.ctrlKey || event.altKey || event.metaKey) return;
+  const isEditing = event.target.closest("input, textarea, select") || event.target.isContentEditable;
+
+  if (event.key === "/" && !isEditing) {
+    event.preventDefault();
+    searchInput.focus();
+  } else if (event.key === "Escape" && searchInput.value) {
+    if (event.target === searchInput) event.preventDefault();
+    searchInput.value = "";
+    filters.keyword = "";
+    renderFirstPage();
+  }
 });
 
 /* ---------- BƯỚC 16 · Sự kiện click trên nhóm nút lọc (event delegation) ---------- */
@@ -238,18 +336,19 @@ statusFilter.addEventListener("click", (event) => {
   statusFilter.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
   chip.classList.add("active");
   filters.status = chip.dataset.status;       // đọc data-status
-  renderBooks();
+  renderFirstPage();
 });
 
 /* ---------- BƯỚC 17 · Sự kiện change trên select ---------- */
 categoryFilter.addEventListener("change", () => {
   filters.category = categoryFilter.value;
-  renderBooks();
+  renderCategoryOptions();
+  renderFirstPage();
 });
 
 sortSelect.addEventListener("change", () => {
   filters.sort = sortSelect.value;
-  renderBooks();
+  renderFirstPage();
 });
 
 /* ---------- BƯỚC 19 · Một listener cho mọi nút trong mọi card ---------- */
@@ -267,7 +366,46 @@ grid.addEventListener("click", (event) => {
   else if (action === "status") cycleStatus(book);
   else if (action === "edit") startEdit(book);
   else if (action === "delete") deleteBook(book);
+  else if (action === "progress") updateReadingProgress(book, book.pagesRead + 10);
 });
+
+/* F2 · Nút +10 cộng vào tiến độ, ô số nhập tổng số trang đã đọc */
+grid.addEventListener("submit", (event) => {
+  const progressForm = event.target.closest(".reading-progress");
+  if (!progressForm) return;
+  event.preventDefault();
+  const input = progressForm.elements.pagesRead;
+  const pagesRead = input.valueAsNumber;
+  if (!Number.isInteger(pagesRead) || pagesRead < 0) {
+    const error = progressForm.querySelector(".error");
+    error.textContent = "Hãy nhập số nguyên từ 0 trở lên.";
+    error.hidden = false;
+    input.setAttribute("aria-invalid", "true");
+    input.focus();
+    return;
+  }
+  const id = Number(progressForm.closest(".book-card").dataset.id);
+  const book = books.find((item) => item.id === id);
+  if (book) updateReadingProgress(book, pagesRead);
+});
+
+grid.addEventListener("input", (event) => {
+  const progressForm = event.target.closest(".reading-progress");
+  if (!progressForm) return;
+  progressForm.querySelector(".error").hidden = true;
+  event.target.removeAttribute("aria-invalid");
+});
+
+function updateReadingProgress(book, pagesRead) {
+  if (book.status !== "reading") return;
+  book.pagesRead = Math.min(pagesRead, book.pages);
+  if (book.pagesRead === book.pages) book.status = "done";
+  refresh();
+  const card = grid.querySelector(`[data-id="${book.id}"]`);
+  const focusTarget = card?.querySelector('[data-action="progress"]') || card?.querySelector('[data-action="detail"]');
+  (focusTarget || statusFilter.querySelector(".active")).focus({ preventScroll: true });
+  toast(book.status === "done" ? `Đã đọc xong “${book.title}”` : `Đã đọc ${book.pagesRead}/${book.pages} trang`);
+}
 
 /* ---------- BƯỚC 20 · Cập nhật và xóa phần tử trong mảng ---------- */
 function cycleStatus(book) {
@@ -282,10 +420,44 @@ function cycleStatus(book) {
 function deleteBook(book) {
   const ok = confirm(`Xóa “${book.title}” khỏi tủ sách?`);
   if (!ok) return;
-  books = books.filter((b) => b.id !== book.id);
+  clearUndo();
+  pendingDelete = {
+    book: { ...book },
+    index: books.indexOf(book),
+    page: currentPage,
+    filters: { ...filters },
+    expiresAt: Date.now() + 5000,
+  };
+  books.splice(pendingDelete.index, 1);
+  if (Number(form.elements.id.value) === book.id) form.reset();
   refresh();
-  toast("Đã xóa 1 cuốn sách");
+  pendingDelete.pageAfterDelete = currentPage;
+  undoBox.hidden = false;
+  undoTimer = setTimeout(clearUndo, 5000);
 }
+
+/* F7 · Giữ vị trí trong mảng để lần sắp xếp tiếp theo không đổi thứ tự */
+function clearUndo() {
+  clearTimeout(undoTimer);
+  pendingDelete = null;
+  undoBox.hidden = true;
+}
+
+function undoDelete() {
+  if (!pendingDelete || Date.now() >= pendingDelete.expiresAt) {
+    clearUndo();
+    return;
+  }
+  const { book, index, page, pageAfterDelete } = pendingDelete;
+  const sameFilters = Object.keys(filters).every((key) => filters[key] === pendingDelete.filters[key]);
+  books.splice(index, 0, book);
+  if (sameFilters && currentPage === pageAfterDelete) currentPage = page;
+  clearUndo();
+  refresh();
+  toast(`Đã khôi phục “${book.title}”`);
+}
+
+document.querySelector("#undo-delete").addEventListener("click", undoDelete);
 
 /* ---------- BƯỚC 21 · Hộp thoại chi tiết với <dialog> ---------- */
 function openDetail(book) {
@@ -295,7 +467,7 @@ function openDetail(book) {
       <span class="cover-initials">${escapeHTML(getInitials(book.title))}</span>
     </div>
     <div class="modal-content">
-      <h2>${escapeHTML(book.title)}</h2>
+      <h2 id="book-dialog-title">${escapeHTML(book.title)}</h2>
       <dl>
         <dt>Tác giả</dt><dd>${escapeHTML(book.author)}</dd>
         <dt>Thể loại</dt><dd>${escapeHTML(book.category)}</dd>
@@ -359,6 +531,7 @@ form.addEventListener("input", (event) => {
 /* ---------- BƯỚC 24 + 26 · Sự kiện submit: thêm mới hoặc cập nhật ---------- */
 form.addEventListener("submit", (event) => {
   event.preventDefault();                     // chặn tải lại trang mặc định
+  if (!dataReady) return;
 
   const fd = new FormData(form);
   const data = {
@@ -382,17 +555,25 @@ form.addEventListener("submit", (event) => {
   const editingId = Number(fd.get("id"));
   if (editingId) {
     const book = books.find((b) => b.id === editingId);
+    if (!book) return;
+    const wasReading = book.status === "reading";
     Object.assign(book, data);                // ghi đè các thuộc tính đã sửa
     if (book.status === "done") book.pagesRead = book.pages;
+    else if (!wasReading || book.status === "want") book.pagesRead = 0;
+    else if (book.pagesRead >= book.pages) {
+      book.pagesRead = book.pages;
+      book.status = "done";
+    }
     toast(`Đã cập nhật “${book.title}”`);
   } else {
     const newBook = {
-      id: Date.now(),                         // id đơn giản, không trùng
+      id: Date.now(),
       ...data,
       pagesRead: data.status === "done" ? data.pages : 0,
       color: COVER_COLORS[books.length % COVER_COLORS.length],
     };
     books.push(newBook);
+    currentPage = 1;
     toast(`Đã thêm “${newBook.title}” vào tủ sách`);
   }
 
@@ -446,6 +627,7 @@ function toast(message) {
 /* ---------- BƯỚC 28 + 29 · Gọi Public API: Open Library ---------- */
 const exploreForm = document.querySelector("#explore-form");
 const exploreInput = document.querySelector("#explore-input");
+const exploreSubmit = exploreForm.querySelector('[type="submit"]');
 const exploreState = document.querySelector("#explore-state");
 const exploreList = document.querySelector("#explore-list");
 let exploreResults = [];
@@ -453,8 +635,9 @@ let exploreResults = [];
 exploreForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const keyword = exploreInput.value.trim();
-  if (!keyword) return;
+  if (!keyword || exploreSubmit.disabled) return;
 
+  exploreSubmit.disabled = true;
   const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(keyword)}&limit=8&fields=key,title,author_name,first_publish_year,number_of_pages_median,cover_i`;
   exploreList.innerHTML = "";
   exploreState.hidden = false;
@@ -462,7 +645,7 @@ exploreForm.addEventListener("submit", async (event) => {
   exploreState.innerHTML = `<div class="spinner"></div><p>Đang gọi Open Library…</p>`;
 
   try {
-    const res = await fetch(url);
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const json = await res.json();           // { numFound, docs: [...] }
 
@@ -470,7 +653,7 @@ exploreForm.addEventListener("submit", async (event) => {
       title: doc.title,
       author: doc.author_name ? doc.author_name[0] : "Không rõ",
       year: doc.first_publish_year ?? null,
-      pages: doc.number_of_pages_median ?? 200,
+      pages: doc.number_of_pages_median > 0 ? doc.number_of_pages_median : 200,
       coverId: doc.cover_i,
     }));
 
@@ -491,15 +674,17 @@ exploreForm.addEventListener("submit", async (event) => {
         </div>
         <button class="btn btn-ghost btn-small" type="button" data-index="${index}">＋ Thêm</button>
       </li>`).join("");
-  } catch (error) {
+  } catch {
     exploreState.className = "state error";
-    exploreState.innerHTML = `<p>⚠ Không gọi được API (${error.message}). Kiểm tra kết nối Internet rồi thử lại.</p>`;
+    exploreState.textContent = "Không gọi được Open Library. Hãy kiểm tra kết nối rồi thử lại.";
+  } finally {
+    exploreSubmit.disabled = false;
   }
 });
 
 exploreList.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-index]");
-  if (!button) return;
+  if (!button || !dataReady) return;
   const item = exploreResults[Number(button.dataset.index)];
 
   books.push({
@@ -517,19 +702,23 @@ exploreList.addEventListener("click", (event) => {
   });
   button.disabled = true;
   button.textContent = "✓ Đã thêm";
+  currentPage = 1;
   refresh();
   toast(`Đã thêm “${item.title}” vào tủ sách`);
 });
 
 /* ---------- Khôi phục dữ liệu gốc ---------- */
-document.querySelector("#reset-data").addEventListener("click", () => {
+resetDataButton.addEventListener("click", () => {
   if (!confirm("Xóa mọi thay đổi và tải lại dữ liệu gốc từ books.json?")) return;
-  localStorage.removeItem(STORAGE_KEY);
+  clearUndo();
+  form.reset();
   loadBooks();
 });
 
 /* ---------- BƯỚC 14 · Khởi động ứng dụng ---------- */
+applyTheme(localStorage.getItem(THEME_KEY) === "dark");
 if (loadFromStorage()) {
+  setDataReady(true);
   refresh();
 } else {
   loadBooks();

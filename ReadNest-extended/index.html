@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="ReadNest — Ứng dụng quản lý tủ sách cá nhân bằng JavaScript">
   <title>ReadNest | Tủ sách của tôi</title>
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAR0lEQVR4nO3VsQ0AMAgDQTbKNtk0g9GmgRUigWKKL761rrOdvUKZAQAAYDQgrrdUArwAKxsAAAAAAADAfID0jn8EAAAAOSABNVt/yFXcibsAAAAASUVORK5CYII=">
   <link rel="stylesheet" href="styles.css">
   <!-- defer: tải song song, chạy sau khi HTML đã dựng xong DOM -->
   <script src="js/app.js" defer></script>
@@ -15,7 +16,7 @@
     <aside class="sidebar">
       <a class="brand" href="#shelf">
         <span class="brand-icon">❦</span>
-        <span>read<b>nest</b><small>BOOK MANAGER</small></span>
+        <span>read<b>nest</b><small>QUẢN LÝ TỦ SÁCH</small></span>
       </a>
       <nav class="nav-links" aria-label="Điều hướng">
         <a href="#overview">▤ Tổng quan</a>
@@ -37,10 +38,13 @@
           <span class="overline">TỦ SÁCH CÁ NHÂN</span>
           <h1>Xin chào, bạn đọc!</h1>
         </div>
-        <label class="search">
-          <span aria-hidden="true">⌕</span>
-          <input id="search-input" type="search" placeholder="Tìm theo tên sách hoặc tác giả…" autocomplete="off">
-        </label>
+        <div class="topbar-tools">
+          <label class="search">
+            <span aria-hidden="true">⌕</span>
+            <input id="search-input" type="search" aria-label="Tìm theo tên sách hoặc tác giả" aria-keyshortcuts="/" placeholder="Tìm theo tên sách hoặc tác giả…" autocomplete="off">
+          </label>
+          <button class="btn btn-ghost" id="theme-toggle" type="button" aria-pressed="false">☾ Chế độ tối</button>
+        </div>
       </header>
 
       <!-- Thống kê: số liệu do JavaScript tính và điền vào -->
@@ -85,6 +89,11 @@
         <div class="state" id="state-box" hidden></div>
         <!-- Khung rỗng: JavaScript render các card sách vào đây -->
         <div class="book-grid" id="book-grid" aria-live="polite"></div>
+        <nav class="pagination" id="pagination" aria-label="Phân trang tủ sách" hidden>
+          <button class="btn btn-ghost btn-small" id="page-prev" type="button">‹ Trước</button>
+          <span id="page-info" aria-live="polite"></span>
+          <button class="btn btn-ghost btn-small" id="page-next" type="button">Sau ›</button>
+        </nav>
       </section>
 
       <!-- Form thêm / sửa sách -->
@@ -147,10 +156,10 @@
               <small class="hint"><span id="desc-count">0</span>/200 ký tự</small>
             </div>
           </div>
-          <div class="form-actions">
+          <fieldset class="form-actions" id="book-form-actions" disabled>
             <button class="btn btn-primary" type="submit" id="submit-btn">＋ Thêm vào tủ sách</button>
             <button class="btn btn-ghost" type="reset" id="cancel-btn">Làm mới form</button>
-          </div>
+          </fieldset>
         </form>
       </section>
 
@@ -158,13 +167,13 @@
       <section class="panel" id="explore">
         <div class="section-head">
           <div>
-            <span class="overline">PUBLIC API</span>
+            <span class="overline">API CÔNG KHAI</span>
             <h2>Khám phá sách trên Open Library</h2>
             <p>Gọi API thật qua Internet bằng <code>fetch</code>, rồi thêm sách vào tủ chỉ với một cú bấm.</p>
           </div>
         </div>
         <form class="explore-form" id="explore-form">
-          <input id="explore-input" type="search" placeholder="Nhập từ khóa tiếng Anh, VD: javascript" required>
+          <input id="explore-input" type="search" aria-label="Tìm sách trên Open Library" placeholder="Nhập từ khóa tiếng Anh, VD: javascript" required>
           <button class="btn btn-primary" type="submit">Tìm kiếm</button>
         </form>
         <div class="state" id="explore-state" hidden></div>
@@ -176,12 +185,18 @@
   </div>
 
   <!-- Hộp thoại chi tiết sách -->
-  <dialog class="modal" id="book-dialog">
+  <dialog class="modal" id="book-dialog" aria-labelledby="book-dialog-title">
     <div id="dialog-body"></div>
     <form method="dialog"><button class="btn btn-ghost" type="submit">Đóng</button></form>
   </dialog>
 
   <!-- Thông báo nhỏ -->
-  <div class="toast" id="toast" role="status" hidden></div>
+  <div class="notifications">
+    <div class="toast" id="toast" role="status" hidden></div>
+    <div class="toast undo-toast" id="undo-toast" hidden>
+      <span role="status">Đã xóa 1 cuốn sách</span>
+      <button class="btn btn-small" id="undo-delete" type="button">Hoàn tác</button>
+    </div>
+  </div>
 </body>
 </html>
